@@ -12,7 +12,13 @@ class InventoryDeliveryPlan(models.Model):
     company_id = fields.Many2one(
         "res.company", required=True, default=lambda self: self.env.company, index=True
     )
-    branch_id = fields.Many2one("chebu.inventory.branch", index=True)
+    branch_id = fields.Many2one(
+        "chebu.inventory.branch",
+        compute="_compute_branch_id",
+        store=True,
+        index=True,
+        readonly=False,
+    )
     partner_id = fields.Many2one("res.partner", required=True, index=True)
     sale_order_id = fields.Many2one("sale.order", index=True)
     pos_order_id = fields.Many2one("pos.order", index=True)
@@ -43,6 +49,21 @@ class InventoryDeliveryPlan(models.Model):
     stop_ids = fields.One2many("chebu.delivery.stop", "delivery_id")
     proof_ids = fields.One2many("chebu.delivery.proof", "delivery_id")
     pod_count = fields.Integer(compute="_compute_pod_count")
+
+    @api.depends(
+        "warehouse_id.chebu_branch_id",
+        "sale_order_id.branch_id",
+        "pos_order_id.session_id.config_id.branch_id",
+        "picking_ids.branch_id",
+    )
+    def _compute_branch_id(self):
+        for plan in self:
+            plan.branch_id = (
+                plan.warehouse_id.chebu_branch_id
+                or plan.sale_order_id.branch_id
+                or plan.pos_order_id.session_id.config_id.branch_id
+                or plan.picking_ids.mapped("branch_id")[:1]
+            )
 
     @api.depends("proof_ids")
     def _compute_pod_count(self):

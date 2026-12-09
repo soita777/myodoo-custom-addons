@@ -15,9 +15,9 @@ class InventoryMovementDashboard(models.TransientModel):
     pending_approval_count = fields.Integer(compute="_compute_metrics")
 
     def _compute_metrics(self):
-        Ledger = self.env["chebu.inventory.movement.ledger"]
-        Delivery = self.env["chebu.delivery.plan"]
-        Approval = self.env["chebu.inventory.approval"]
+        Ledger = self.env["chebu.inventory.movement.ledger"].sudo()
+        Delivery = self.env["chebu.delivery.plan"].sudo()
+        Approval = self.env["chebu.inventory.approval"].sudo()
         company_domain = [("company_id", "in", self.env.companies.ids)]
         for dashboard in self:
             dashboard.movement_count = Ledger.search_count(company_domain)

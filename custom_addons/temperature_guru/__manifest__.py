@@ -4,6 +4,7 @@
     "summary": "Monitor cold-chain temperatures across company branches",
     "category": "Inventory/Inventory",
     "author": "Chebu",
+    "icon": "/temperature_guru/static/description/temperature_guru.png",
     "license": "LGPL-3",
     "depends": ["base", "mail", "web", "chebu_inventory_movement"],
     "data": [

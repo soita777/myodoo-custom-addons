@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="rule_chebu_pos_register_company" model="ir.rule">
-        <field name="name">POS registers: allowed companies</field>
+        <field name="name">POS registers: allowed companies and branches</field>
         <field name="model_id" ref="model_chebu_pos_register"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-        <field name="global" eval="True"/>
+        <field name="groups" eval="[(4, ref('point_of_sale.group_pos_user'))]"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)] if user.branch_access_all else ['&amp;', ('company_id', 'in', company_ids), '|', ('branch_id', '=', False), ('branch_id', 'in', user.branch_ids.ids)]</field>
     </record>
 
     <record id="view_chebu_pos_register_kanban" model="ir.ui.view">
@@ -15,38 +15,66 @@
                 <field name="name"/>
                 <field name="code"/>
                 <field name="register_type"/>
+                <field name="linked_cashier_register_id" optional="show"/>
                 <field name="status"/>
                 <field name="user_id"/>
+                <field name="previous_user_id"/>
+                <field name="last_logout"/>
                 <field name="session_id"/>
                 <field name="pos_config_id"/>
+                <field name="branch_id"/>
                 <field name="active"/>
                 <templates>
                     <t t-name="card">
-                        <div t-attf-class="d-flex flex-column gap-3 p-3 h-100 {{ record.status.raw_value === 'available' ? 'border-success' : (record.status.raw_value === 'active' ? 'border-info' : 'border-warning') }}">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="d-flex align-items-center gap-3">
-                                    <span class="fa fa-credit-card fa-2x text-success" t-if="record.register_type.raw_value === 'cashier'"/>
-                                    <span class="fa fa-shopping-bag fa-2x text-warning" t-else=""/>
-                                    <div>
-                                        <strong class="d-block fs-4"><field name="name"/></strong>
-                                        <span class="text-muted"><field name="code"/></span>
-                                    </div>
+                        <article t-attf-class="chebu-station-card {{ record.status.raw_value === 'available' ? 'chebu-station-available' : (record.status.raw_value === 'active' ? 'chebu-station-active' : 'chebu-station-locked') }}">
+                            <div class="chebu-station-heading">
+                                <div>
+                                    <span t-attf-class="chebu-station-type {{ record.register_type.raw_value === 'cashier' ? 'chebu-station-cashier' : 'chebu-station-sales' }}">
+                                        <t t-if="record.register_type.raw_value === 'cashier'">Cashier Station</t>
+                                        <t t-else="">Order-Taking Station</t>
+                                    </span>
+                                    <h3 class="chebu-station-name"><field name="name"/></h3>
+                                    <span class="chebu-station-code"><field name="code"/></span>
+                                    <span class="chebu-station-branch" t-if="record.branch_id.value">
+                                        <i class="fa fa-map-marker me-1"/><field name="branch_id"/>
+                                    </span>
                                 </div>
-                                <span t-attf-class="badge rounded-pill {{ record.status.raw_value === 'available' ? 'text-bg-success' : (record.status.raw_value === 'active' ? 'text-bg-info' : 'text-bg-warning') }}">
+                                <span t-attf-class="badge rounded-pill {{ record.status.raw_value === 'available' ? 'text-bg-success' : (record.status.raw_value === 'active' ? 'text-bg-primary' : 'text-bg-warning') }}">
                                     <field name="status"/>
                                 </span>
                             </div>
-                            <div class="d-flex flex-wrap gap-2 text-muted">
-                                <span><field name="register_type"/></span>
-                                <span t-if="record.user_id.value">- <field name="user_id"/></span>
-                                <span t-if="record.pos_config_id.value">- <field name="pos_config_id"/></span>
+                            <div class="chebu-station-details">
+                                <div class="chebu-station-detail">
+                                    <span>Current operator</span>
+                                    <strong>
+                                        <t t-if="record.user_id.value"><field name="user_id"/></t>
+                                        <t t-else="">No recorded operator</t>
+                                    </strong>
+                                </div>
+                                <div class="chebu-station-detail">
+                                    <span>Previous operator</span>
+                                    <strong>
+                                        <t t-if="record.previous_user_id.value"><field name="previous_user_id"/></t>
+                                        <t t-else="">No previous operator</t>
+                                    </strong>
+                                </div>
+                                <div class="chebu-station-detail chebu-station-logout">
+                                    <span>Previous operator logout</span>
+                                    <strong>
+                                        <t t-if="record.last_logout.value"><field name="last_logout"/></t>
+                                        <t t-else="">Not recorded</t>
+                                    </strong>
+                                </div>
                             </div>
-                            <div class="mt-auto d-flex justify-content-end">
-                                <a type="open" class="btn btn-primary btn-lg px-4">
-                                    <i class="fa fa-arrow-right me-2"/>Open sales workspace
-                                </a>
+                            <div class="chebu-station-actions">
+                                <button name="action_start_sale" type="object" class="btn btn-primary">
+                                    <i class="fa fa-shopping-cart me-2"/>Open POS
+                                </button>
+                                <button name="action_view_pos_orders" type="object" class="btn btn-outline-secondary">
+                                    <i class="fa fa-receipt me-2"/>Transactions
+                                </button>
                             </div>
-                        </div>
+                        </article>
                     </t>
                 </templates>
             </kanban>
@@ -62,6 +90,7 @@
                 <field name="code"/>
                 <field name="register_type"/>
                 <field name="status"/>
+                <field name="authorized_user_ids" widget="many2many_tags"/>
                 <field name="user_id"/>
                 <field name="session_id"/>
                 <field name="pos_config_id"/>
@@ -96,6 +125,7 @@
                             <field name="code" readonly="1"/>
                             <field name="status" widget="badge" readonly="1"/>
                             <field name="register_type" readonly="1"/>
+                            <field name="linked_cashier_register_id" readonly="1" invisible="register_type != 'sales'"/>
                         </div>
                     </div>
                     <div class="o_chebu_register_metrics">
@@ -122,6 +152,9 @@
                                     <field name="date_order"/>
                                     <field name="name" string="Receipt"/>
                                     <field name="partner_id"/>
+                                    <field name="chebu_register_id"/>
+                                    <field name="chebu_cashier_register_id"/>
+                                    <field name="chebu_payment_state" widget="badge"/>
                                     <field name="user_id" string="Cashier"/>
                                     <field name="amount_total"/>
                                     <field name="state"/>
@@ -139,7 +172,7 @@
         <field name="model">chebu.pos.register</field>
         <field name="groups_id" eval="[(4, ref('point_of_sale.group_pos_manager'))]"/>
         <field name="arch" type="xml">
-            <form string="Register Settings" create="false" delete="false">
+            <form string="Register Settings" delete="false">
                 <sheet>
                     <div class="oe_title">
                         <label for="name" string="Register Configuration"/>
@@ -154,7 +187,10 @@
                         </group>
                         <group>
                             <field name="pos_config_id"/>
+                            <field name="linked_cashier_register_id" invisible="register_type != 'sales'" options="{'no_create': True}"/>
+                            <field name="branch_id" readonly="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="authorized_user_ids" widget="many2many_tags" domain="[('share', '=', False)]"/>
                             <field name="user_id"/>
                             <field name="session_id"/>
                             <field name="last_login" readonly="1"/>
@@ -173,6 +209,6 @@
         <field name="context">{'default_register_type': 'sales'}</field>
     </record>
 
-    <menuitem id="menu_chebu_pos_root" name="Chebu POS" parent="point_of_sale.menu_point_root" sequence="50"/>
+    <menuitem id="menu_chebu_pos_root" name="Chebu POS" action="action_chebu_pos_register" sequence="50" web_icon="chebu_pos,static/description/chebu_pos.png"/>
     <menuitem id="menu_chebu_pos_register" name="Registers" parent="menu_chebu_pos_root" action="action_chebu_pos_register" sequence="10"/>
 </odoo>

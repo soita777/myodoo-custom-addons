@@ -1,5 +1,5 @@
 <odoo>
-    <menuitem id="menu_inventory_movement_root" name="Chebu Inventory Ops" action="action_quick_internal_transfer" sequence="25" groups="group_inventory_movement_user"/>
+    <menuitem id="menu_inventory_movement_root" name="Chebu Inventory Ops" action="action_inventory_movement_dashboard" sequence="25" groups="group_inventory_movement_user"/>
     <menuitem id="menu_inventory_movement_quick_transfers" name="Quick Transfers" parent="menu_inventory_movement_root" action="action_quick_internal_transfer" sequence="5" groups="group_inventory_movement_user"/>
     <menuitem id="menu_inventory_movement_internal_transfers" name="Internal Transfers" parent="menu_inventory_movement_root" action="action_internal_transfers" sequence="6" groups="group_inventory_movement_user"/>
     <menuitem id="menu_inventory_movement_operations" name="Operations" parent="menu_inventory_movement_root" sequence="10" groups="group_inventory_movement_user"/>

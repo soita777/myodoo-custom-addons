@@ -3,19 +3,75 @@
         <field name="name">chebu.mpesa.payment.list</field>
         <field name="model">chebu.mpesa.payment</field>
         <field name="arch" type="xml">
-            <list string="M-Pesa Payments">
+            <list string="M-Pesa Payments" decoration-success="status == 'success'" decoration-danger="status == 'failed'" decoration-warning="status == 'pending'">
                 <field name="name"/>
                 <field name="customer_reference"/>
                 <field name="partner_id"/>
+                <field name="cashier_id"/>
                 <field name="mode_of_payment"/>
                 <field name="amount"/>
-                <field name="currency_id" optional="hide"/>
                 <field name="phone_number"/>
                 <field name="status"/>
                 <field name="transaction_id"/>
-                <field name="company_id" optional="hide"/>
-                <field name="create_date" optional="hide"/>
+                <field name="submitted_at" optional="hide"/>
+                <field name="processed_at" optional="hide"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_chebu_mpesa_payment_kanban" model="ir.ui.view">
+        <field name="name">chebu.mpesa.payment.kanban</field>
+        <field name="model">chebu.mpesa.payment</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_small_column" create="true">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="cashier_id"/>
+                <field name="amount"/>
+                <field name="currency_id"/>
+                <field name="mode_of_payment"/>
+                <field name="phone_number"/>
+                <field name="status"/>
+                <field name="transaction_id"/>
+                <field name="customer_reference"/>
+                <field name="create_date"/>
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="d-flex flex-column gap-3 p-3 border-start border-4 rounded shadow-sm #{record.status.raw_value == 'success' ? 'border-success' : record.status.raw_value == 'failed' ? 'border-danger' : record.status.raw_value == 'pending' ? 'border-warning' : 'border-secondary'}">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-muted small">PAYMENT</div>
+                                    <strong class="fs-5 text-truncate"><field name="name"/></strong>
+                                </div>
+                                <span t-attf-class="badge rounded-pill #{record.status.raw_value == 'success' ? 'text-bg-success' : record.status.raw_value == 'failed' ? 'text-bg-danger' : record.status.raw_value == 'pending' ? 'text-bg-warning' : 'text-bg-secondary'}">
+                                    <field name="status"/>
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-end">
+                                <div>
+                                    <div class="text-muted small">AMOUNT</div>
+                                    <strong class="fs-3"><field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}"/></strong>
+                                </div>
+                                <span class="badge text-bg-light border"><field name="mode_of_payment"/></span>
+                            </div>
+                            <div class="border-top pt-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fa fa-user text-muted" aria-label="Customer" title="Customer"/>
+                                    <span class="text-truncate"><field name="partner_id"/></span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <i class="fa fa-phone text-muted" aria-label="Phone" title="Phone"/>
+                                    <span><field name="phone_number"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-2 text-muted small">
+                                    <span><i class="fa fa-id-badge me-1"/><field name="cashier_id"/></span>
+                                    <span><i class="fa fa-clock-o me-1"/><field name="create_date"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
 
@@ -24,31 +80,52 @@
         <field name="model">chebu.mpesa.payment</field>
         <field name="arch" type="xml">
             <form string="M-Pesa Payment">
+                <header>
+                    <button name="action_submit" type="object" string="Submit for Processing" class="btn-primary" invisible="status != 'draft'"/>
+                    <button name="action_mark_success" type="object" string="Mark Successful" class="btn-primary" invisible="status != 'pending'"/>
+                    <button name="action_mark_failed" type="object" string="Mark Failed" invisible="status != 'pending'"/>
+                    <button name="action_retry" type="object" string="Retry" invisible="status != 'failed'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,pending,success,failed"/>
+                </header>
                 <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Payment Reference"/>
+                        <h1><field name="name" placeholder="MPESA/00001"/></h1>
+                    </div>
                     <group>
-                        <group>
-                            <field name="name"/>
-                            <field name="customer_reference"/>
-                            <field name="partner_id"/>
-                            <field name="mode_of_payment"/>
-                            <field name="amount"/>
+                        <group string="Payment Details">
+                            <field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="currency_id"/>
-                        </group>
-                        <group>
-                            <field name="phone_number"/>
-                            <field name="status"/>
+                            <field name="mode_of_payment"/>
                             <field name="transaction_id"/>
-                            <field name="company_id"/>
+                        </group>
+                        <group string="Customer">
+                            <field name="partner_id"/>
+                            <field name="customer_reference"/>
+                            <field name="phone_number"/>
                         </group>
                     </group>
-                    <group>
-                        <field name="response_message"/>
-                    </group>
+                    <notebook>
+                        <page string="Cashier &amp; Workflow">
+                            <group>
+                                <group string="Cashier">
+                                    <field name="cashier_id"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </group>
+                                <group string="Submission">
+                                    <field name="submitted_by_id"/>
+                                    <field name="submitted_at"/>
+                                </group>
+                                <group string="Processing Outcome">
+                                    <field name="processed_by_id"/>
+                                    <field name="processed_at"/>
+                                    <field name="response_message" placeholder="Gateway response, failure reason, or cashier note..."/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_follower_ids"/>
-                    <field name="message_ids"/>
-                </div>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -61,6 +138,7 @@
                 <field name="name" string="Payment Reference"/>
                 <field name="customer_reference" string="Customer Reference"/>
                 <field name="partner_id" string="Customer"/>
+                <field name="cashier_id" string="Cashier"/>
                 <field name="mode_of_payment" string="Mode of Payment"/>
                 <field name="phone_number" string="Phone Number"/>
                 <field name="transaction_id" string="Transaction ID"/>
@@ -68,6 +146,7 @@
                 <filter name="filter_pending" string="Pending" domain="[('status', '=', 'pending')]"/>
                 <filter name="filter_success" string="Successful" domain="[('status', '=', 'success')]"/>
                 <filter name="filter_failed" string="Failed" domain="[('status', '=', 'failed')]"/>
+                <filter name="filter_my_cashier" string="My Cashier Payments" domain="[('cashier_id', '=', uid)]"/>
                 <filter name="filter_mpesa" string="M-Pesa" domain="[('mode_of_payment', '=', 'mpesa')]"/>
                 <filter name="filter_cash" string="Cash" domain="[('mode_of_payment', '=', 'cash')]"/>
                 <filter name="filter_bank_transfer" string="Bank Transfer" domain="[('mode_of_payment', '=', 'bank_transfer')]"/>
@@ -75,6 +154,7 @@
                 <separator/>
                 <filter name="group_by_mode" string="Mode of Payment" context="{'group_by': 'mode_of_payment'}"/>
                 <filter name="group_by_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                <filter name="group_by_cashier" string="Cashier" context="{'group_by': 'cashier_id'}"/>
                 <filter name="group_by_customer_reference" string="Customer Reference" context="{'group_by': 'customer_reference'}"/>
                 <filter name="group_by_status" string="Status" context="{'group_by': 'status'}"/>
                 <filter name="group_by_company" string="Company" context="{'group_by': 'company_id'}"/>
@@ -86,8 +166,12 @@
     <record id="action_chebu_mpesa_payment" model="ir.actions.act_window">
         <field name="name">M-Pesa Payments</field>
         <field name="res_model">chebu.mpesa.payment</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_chebu_mpesa_payment_search"/>
+        <field name="help" type="html">
+            <div class="o_view_nocontent_smiling_face">No payments to show yet</div>
+            <p>Record a customer payment to start tracking cashier handoffs and processing outcomes.</p>
+        </field>
     </record>
 
     <menuitem id="menu_chebu_mpesa_root" name="M-Pesa" sequence="10"/>

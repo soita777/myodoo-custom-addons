@@ -1,0 +1,56 @@
+<odoo>
+    <record id="view_account_journal_form_branch" model="ir.ui.view">
+        <field name="name">account.journal.form.branch</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='advanced_settings']/group" position="inside">
+                <field name="branch_id" domain="[('company_id', '=', company_id)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_move_form_branch" model="ir.ui.view">
+        <field name="name">account.move.form.branch</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='journal_id']" position="after">
+                <field name="branch_id" readonly="1" groups="account.group_account_readonly"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_order_form_branch" model="ir.ui.view">
+        <field name="name">sale.order.form.branch</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_shipping_id']" position="after">
+                <field name="branch_id" readonly="1" groups="sales_team.group_sale_salesman"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_branch" model="ir.ui.view">
+        <field name="name">purchase.order.form.branch</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_type_id']" position="after">
+                <field name="branch_id" readonly="1" groups="purchase.group_purchase_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_stock_picking_form_branch" model="ir.ui.view">
+        <field name="name">stock.picking.form.branch</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_type_id']" position="after">
+                <field name="branch_id" readonly="1" groups="stock.group_stock_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

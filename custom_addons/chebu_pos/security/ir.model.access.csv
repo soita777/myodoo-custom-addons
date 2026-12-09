@@ -1,3 +1,8 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_chebu_pos_register_user,chebu.pos.register user,model_chebu_pos_register,point_of_sale.group_pos_user,1,0,0,0
 access_chebu_pos_register_manager,chebu.pos.register manager,model_chebu_pos_register,point_of_sale.group_pos_manager,1,1,1,1
+access_pos_session_chebu_cashier,POS session Chebu cashier,point_of_sale.model_pos_session,chebu_pos.group_chebu_pos_cashier,1,0,0,0
+access_pos_session_chebu_admin,POS session Chebu administrator,point_of_sale.model_pos_session,chebu_pos.group_chebu_pos_manager,1,0,0,0
+access_chebu_pos_payment_validation_cashier,chebu.pos.payment.validation cashier,model_chebu_pos_payment_validation,chebu_pos.group_chebu_pos_cashier,1,1,1,1
+access_chebu_pos_order_export_cashier,chebu.pos.order.export cashier,model_chebu_pos_order_export,chebu_pos.group_chebu_pos_cashier,1,1,1,1
+access_chebu_pos_order_export_manager,chebu.pos.order.export manager,model_chebu_pos_order_export,point_of_sale.group_pos_manager,1,1,1,1

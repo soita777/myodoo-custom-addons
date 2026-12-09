@@ -5,7 +5,7 @@
 My Arena gives each Odoo user a personal notebook for notes, ideas, tasks, and reminders.
 Users can only access their own notes.
     """,
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Productivity",
     "author": "Chebu",
     "website": "",

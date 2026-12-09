@@ -1,6 +1,6 @@
 {
     "name": "Inventory Movement & Delivery Management",
-    "version": "18.0.1.0.0",
+    "version": "18.0.2.1.0",
     "summary": "Trace stock movements and manage deliveries end to end",
     "description": """
 Inventory Movement & Delivery Management provides an append-only movement
@@ -18,7 +18,9 @@ of standard Odoo inventory transactions.
         "uom",
         "contacts",
         "sale_management",
+        "sale_stock",
         "purchase",
+        "purchase_stock",
         "point_of_sale",
         "account",
         "delivery",
@@ -30,7 +32,11 @@ of standard Odoo inventory transactions.
         "security/ir.model.access.csv",
         "security/rules.xml",
         "data/sequence.xml",
+        "data/branches.xml",
         "views/branch_views.xml",
+        "views/res_users_branch_views.xml",
+        "views/branch_transaction_views.xml",
+        "views/product_branch_stock_views.xml",
         "views/ledger_views.xml",
         "views/approval_views.xml",
         "views/delivery_views.xml",

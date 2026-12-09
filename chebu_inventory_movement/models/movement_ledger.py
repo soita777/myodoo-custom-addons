@@ -110,9 +110,33 @@ class InventoryMovementLedger(models.Model):
                 continue
             quantity = abs(line.quantity)
             movement_type = self._movement_type_for_line(line)
+            source_warehouse = line.location_id.warehouse_id
+            destination_warehouse = line.location_dest_id.warehouse_id
+            if movement_type == "internal_transfer":
+                warehouse = (
+                    destination_warehouse
+                    if destination_warehouse.chebu_branch_id
+                    else source_warehouse
+                    if source_warehouse.chebu_branch_id
+                    else line.picking_id.picking_type_id.warehouse_id
+                )
+            else:
+                warehouse = (
+                    source_warehouse
+                    if source_warehouse.chebu_branch_id
+                    else destination_warehouse
+                    if destination_warehouse.chebu_branch_id
+                    else line.picking_id.picking_type_id.warehouse_id
+                )
+            branch = (
+                line.picking_id.branch_id
+                or (warehouse.chebu_branch_id if warehouse else False)
+            )
             incoming = line.location_dest_id.usage in ("internal", "transit")
             vals_list.append({
                 "company_id": line.company_id.id,
+                "branch_id": branch.id,
+                "warehouse_id": warehouse.id if warehouse else False,
                 "product_id": line.product_id.id,
                 "product_uom_id": line.product_uom_id.id,
                 "quantity": quantity,

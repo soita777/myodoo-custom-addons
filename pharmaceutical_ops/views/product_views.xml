@@ -1,0 +1,27 @@
+<odoo>
+    <record id="product_template_form_pharmacy" model="ir.ui.view">
+        <field name="name">product.template.form.pharmacy</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Pharmacy" name="pharmacy" invisible="not is_medicine">
+                    <group>
+                        <group string="Medicine Identity">
+                            <field name="is_medicine"/>
+                            <field name="active_ingredient"/>
+                            <field name="medicine_strength"/>
+                            <field name="dosage_form"/>
+                            <field name="medicine_registration"/>
+                        </group>
+                        <group string="Handling">
+                            <field name="prescription_required"/>
+                            <field name="cold_chain"/>
+                            <field name="storage_instructions"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,37 @@
+<odoo>
+    <record id="stock_lot_form_pharmacy" model="ir.ui.view">
+        <field name="name">stock.lot.form.pharmacy</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group" position="inside">
+                <group string="Pharmacy Batch Controls">
+                    <field name="manufacture_date"/>
+                    <field name="expiry_date"/>
+                    <field name="quality_status" groups="pharmaceutical_ops.group_pharmacy_quality"/>
+                    <field name="quality_reference" groups="pharmaceutical_ops.group_pharmacy_quality"/>
+                    <field name="storage_note"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="stock_lot_search_pharmacy" model="ir.ui.view">
+        <field name="name">stock.lot.search.pharmacy</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="expiry_date"/>
+                <field name="quality_status" groups="pharmaceutical_ops.group_pharmacy_quality"/>
+                <filter name="quarantine" string="Quarantine" domain="[('quality_status', '=', 'quarantine')]" groups="pharmaceutical_ops.group_pharmacy_quality"/>
+                <filter name="rejected" string="Rejected" domain="[('quality_status', '=', 'rejected')]" groups="pharmaceutical_ops.group_pharmacy_quality"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_pharmacy_lots" model="ir.actions.act_window">
+        <field name="name">Medicine Batches</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('product_id.product_tmpl_id.is_medicine', '=', True)]</field>
+    </record>
+</odoo>

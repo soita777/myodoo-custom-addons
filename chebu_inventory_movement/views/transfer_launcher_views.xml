@@ -7,11 +7,15 @@
                 <sheet>
                     <div class="oe_title">
                         <h1>Start an Internal Transfer</h1>
-                        <div class="text-muted">Choose where stock is leaving from, then select its destination</div>
+                        <div class="text-muted">Stock leaves Mumias Wholesale and goes to a linked branch warehouse</div>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not setup_warning">
+                        <field name="setup_warning" nolabel="1" readonly="1"/>
+                        <button name="action_open_warehouse_config" type="object" string="Manage Warehouses" class="btn btn-link"/>
                     </div>
                     <div class="mt16 mb16">
                         <label for="source_warehouse_id" string="Stock leaving from" class="fw-bold"/>
-                        <field name="source_warehouse_id" class="mt8" nolabel="1" options="{'no_create': True}"/>
+                        <field name="source_warehouse_id" class="mt8" nolabel="1" options="{'no_create': True}" readonly="1"/>
                         <field name="source_location_id" invisible="1"/>
                         <field name="company_id" invisible="1"/>
                     </div>

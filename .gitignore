@@ -30,6 +30,41 @@ __pycache__/
 # Local Odoo addon workspace is maintained separately from the repository root.
 /custom_addons/
 
+# Keep app tile icons for these tracked addons in this repository.
+!/custom_addons/
+/custom_addons/*
+!/custom_addons/temperature_guru/
+/custom_addons/temperature_guru/*
+!/custom_addons/temperature_guru/static/
+/custom_addons/temperature_guru/static/*
+!/custom_addons/temperature_guru/static/description/
+/custom_addons/temperature_guru/static/description/*
+!/custom_addons/temperature_guru/static/description/temperature_guru.png
+!/custom_addons/temperature_guru/static/description/icon.svg
+!/custom_addons/chebu_pos/
+/custom_addons/chebu_pos/*
+!/custom_addons/chebu_pos/static/
+/custom_addons/chebu_pos/static/*
+!/custom_addons/chebu_pos/static/description/
+/custom_addons/chebu_pos/static/description/*
+!/custom_addons/chebu_pos/static/description/chebu_pos.png
+!/custom_addons/chebu_pos/static/description/icon.svg
+!/custom_addons/chebu_pos/models/
+/custom_addons/chebu_pos/models/*
+!/custom_addons/chebu_pos/models/product_stock.py
+!/custom_addons/chebu_pos/models/pos_order.py
+!/custom_addons/chebu_pos/models/payment_validation.py
+!/custom_addons/chebu_pos/models/report_export.py
+!/custom_addons/chebu_pos/views/
+!/custom_addons/chebu_pos/views/pos_order_views.xml
+!/custom_addons/chebu_pos/static/src/
+/custom_addons/chebu_pos/static/src/*
+!/custom_addons/chebu_pos/static/src/js/
+!/custom_addons/chebu_pos/static/src/js/chebu_pos_payment.js
+!/custom_addons/chebu_pos/static/src/xml/
+/custom_addons/chebu_pos/static/src/xml/*
+!/custom_addons/chebu_pos/static/src/xml/chebu_pos_product_stock.xml
+
 # Coverage
 coverage/
 

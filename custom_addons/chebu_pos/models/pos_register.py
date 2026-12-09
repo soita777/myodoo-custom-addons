@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 import pytz
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 class ChebuPosRegister(models.Model):
@@ -11,24 +11,43 @@ class ChebuPosRegister(models.Model):
     _description = "Chebu POS Register"
     _order = "name"
 
-    name = fields.Char(required=True, tracking=True)
-    code = fields.Char(required=True, copy=False, tracking=True)
+    name = fields.Char(required=True)
+    code = fields.Char(required=True, copy=False)
     register_type = fields.Selection(
         [("cashier", "Cashier"), ("sales", "Sales")],
         required=True,
         default="cashier",
-        tracking=True,
     )
-    active = fields.Boolean(default=True, tracking=True)
+    active = fields.Boolean(default=True)
     company_id = fields.Many2one(
         "res.company",
         default=lambda self: self.env.company,
         required=True,
-        tracking=True,
     )
     pos_config_id = fields.Many2one("pos.config", string="POS Configuration")
-    user_id = fields.Many2one("res.users", string="Assigned User", tracking=True)
-    session_id = fields.Many2one("pos.session", string="POS Session", tracking=True)
+    linked_cashier_register_id = fields.Many2one(
+        "chebu.pos.register",
+        string="Linked Cashier Register",
+        domain="[('register_type', '=', 'cashier'), ('company_id', '=', company_id)]",
+        help="Cashier station that receives orders handed off from this Sales register.",
+    )
+    authorized_user_ids = fields.Many2many(
+        "res.users",
+        "chebu_pos_register_authorized_user_rel",
+        "register_id",
+        "user_id",
+        string="Authorized Staff",
+        help="Leave empty to allow any POS user. Otherwise, only selected staff can use this register.",
+    )
+    branch_id = fields.Many2one(
+        related="pos_config_id.branch_id",
+        store=True,
+        index=True,
+        string="Operating Branch",
+    )
+    user_id = fields.Many2one("res.users", string="Assigned User")
+    previous_user_id = fields.Many2one("res.users", string="Previous Operator", readonly=True)
+    session_id = fields.Many2one("pos.session", string="POS Session")
     currency_id = fields.Many2one(related="company_id.currency_id")
     order_count = fields.Integer(compute="_compute_sales_dashboard")
     today_order_count = fields.Integer(compute="_compute_sales_dashboard")
@@ -39,14 +58,102 @@ class ChebuPosRegister(models.Model):
         [("available", "Available"), ("active", "Active"), ("locked", "Locked")],
         default="available",
         required=True,
-        tracking=True,
     )
     last_login = fields.Datetime()
     last_logout = fields.Datetime()
 
     _sql_constraints = [
         ("chebu_register_code_unique", "unique(code)", "Register code must be unique."),
+        (
+            "chebu_register_pos_config_unique",
+            "unique(pos_config_id)",
+            "A POS configuration can only be assigned to one Chebu register.",
+        ),
     ]
+
+    @api.model
+    def _ensure_mumias_registers(self):
+        admin = self.env.ref("base.user_admin")
+        registers = [
+            ("Mumias Retail Cashier", "BRC801", "cashier"),
+            ("Mumias Retail Sales", "BRC802", "sales"),
+        ]
+        for name, code, register_type in registers:
+            register = self.search([("code", "=", code)], limit=1)
+            values = {"name": name, "register_type": register_type}
+            if register:
+                if not register.authorized_user_ids:
+                    values["authorized_user_ids"] = [fields.Command.link(admin.id)]
+                register.write(values)
+                continue
+            values.update(
+                {
+                    "code": code,
+                    "authorized_user_ids": [fields.Command.link(admin.id)],
+                    "status": "available",
+                    "active": True,
+                }
+            )
+            self.create(values)
+
+    @api.model
+    def _ensure_navakholo_registers(self):
+        admin = self.env.ref("base.user_admin")
+        registers = [
+            ("Navakholo Cashier", "BRC822", "cashier"),
+            ("Navakholo Sales", "BRS833", "sales"),
+        ]
+        registers_by_code = {}
+        for name, code, register_type in registers:
+            register = self.search([("code", "=", code)], limit=1)
+            values = {"name": name, "register_type": register_type}
+            if register:
+                # The initial seed used Administrator as the only allowed
+                # operator. Remove that default so Navakholo staff can claim
+                # the station; preserve any later explicit staff assignment.
+                if register.authorized_user_ids == admin:
+                    values["authorized_user_ids"] = [fields.Command.clear()]
+                register.write(values)
+            else:
+                values.update(
+                    {
+                        "code": code,
+                        "status": "available",
+                        "active": True,
+                    }
+                )
+                register = self.create(values)
+            registers_by_code[code] = register
+
+        cashier_register = registers_by_code.get("BRC822")
+        sales_register = registers_by_code.get("BRS833")
+        if cashier_register and sales_register:
+            sales_register.write({"linked_cashier_register_id": cashier_register.id})
+            self.env["pos.order"].sudo().search(
+                [
+                    ("chebu_register_id", "=", sales_register.id),
+                    ("chebu_cashier_register_id", "=", False),
+                ]
+            ).write({"chebu_cashier_register_id": cashier_register.id})
+
+    @api.constrains("register_type", "company_id", "linked_cashier_register_id")
+    def _check_linked_cashier_register(self):
+        for register in self:
+            cashier = register.linked_cashier_register_id
+            if not cashier:
+                continue
+            if register.register_type != "sales" or cashier.register_type != "cashier":
+                raise ValidationError(
+                    _("Only a Sales register can link to a Cashier register.")
+                )
+            if cashier.company_id != register.company_id:
+                raise ValidationError(
+                    _("The linked Cashier register must belong to the same company.")
+                )
+            if register.branch_id and cashier.branch_id and register.branch_id != cashier.branch_id:
+                raise ValidationError(
+                    _("The linked Cashier register must belong to the same branch.")
+                )
 
     @api.constrains("status", "user_id")
     def _check_register_status(self):
@@ -73,25 +180,42 @@ class ChebuPosRegister(models.Model):
                 self.status, self.status
             ),
             "active": self.active,
+            "authorized_user_ids": self.authorized_user_ids.ids,
             "user_id": self.user_id.id if self.user_id else False,
             "user_name": self.user_id.name if self.user_id else "",
             "session_id": self.session_id.id if self.session_id else False,
             "session_name": self.session_id.name if self.session_id else "",
             "pos_config_id": self.pos_config_id.id if self.pos_config_id else False,
             "pos_config_name": self.pos_config_id.name if self.pos_config_id else "",
+            "linked_cashier_register_id": self.linked_cashier_register_id.id
+            if self.linked_cashier_register_id
+            else False,
+            "linked_cashier_register_code": self.linked_cashier_register_id.code
+            if self.linked_cashier_register_id
+            else "",
+            "branch_id": self.branch_id.id if self.branch_id else False,
+            "branch_name": self.branch_id.name if self.branch_id else "",
         }
 
-    @api.depends("session_id", "company_id")
+    @api.depends("session_id", "company_id", "linked_cashier_register_id")
     def _compute_sales_dashboard(self):
         pos_orders = self.env["pos.order"]
         paid_states = ["paid", "done", "invoiced"]
         for register in self:
-            base_domain = [
+            register_order_domain = [
+                "|",
                 ("session_id.chebu_register_id", "=", register.id),
-                ("state", "in", paid_states),
+                ("chebu_cashier_register_id", "=", register.id),
             ]
-            register.order_count = pos_orders.search_count(base_domain)
-            totals = pos_orders.read_group(base_domain, ["amount_total:sum"], [])
+            paid_domain = [
+                "&",
+                ("state", "in", paid_states),
+                "|",
+                ("session_id.chebu_register_id", "=", register.id),
+                ("chebu_cashier_register_id", "=", register.id),
+            ]
+            register.order_count = pos_orders.search_count(paid_domain)
+            totals = pos_orders.read_group(paid_domain, ["amount_total:sum"], [])
             register.total_collection = totals[0].get("amount_total", 0.0) if totals else 0.0
 
             today = fields.Date.context_today(register)
@@ -100,7 +224,7 @@ class ChebuPosRegister(models.Model):
             )
             start_local = timezone.localize(datetime.combine(today, time.min))
             end_local = timezone.localize(datetime.combine(today + timedelta(days=1), time.min))
-            today_domain = base_domain + [
+            today_domain = paid_domain + [
                 ("date_order", ">=", start_local.astimezone(pytz.UTC).replace(tzinfo=None)),
                 ("date_order", "<", end_local.astimezone(pytz.UTC).replace(tzinfo=None)),
             ]
@@ -110,12 +234,25 @@ class ChebuPosRegister(models.Model):
                 today_totals[0].get("amount_total", 0.0) if today_totals else 0.0
             )
             register.recent_order_ids = pos_orders.search(
-                base_domain, order="date_order desc, id desc", limit=10
+                register_order_domain, order="date_order desc, id desc", limit=10
             )
 
     @api.model
     def get_registers_for_pos(self):
-        return [record._serialize() for record in self.search([("active", "=", True)])]
+        registers = self.search([("active", "=", True)])
+        return [
+            register._serialize()
+            for register in registers
+            if register._user_can_operate(self.env.user)
+        ]
+
+    def _user_can_operate(self, user):
+        self.ensure_one()
+        return (
+            user.has_group("base.group_system")
+            or not self.authorized_user_ids
+            or user in self.authorized_user_ids
+        )
 
     @api.model
     def claim_register(self, register_id, user_id=None, session_id=None):
@@ -127,11 +264,13 @@ class ChebuPosRegister(models.Model):
         if register.status == "locked":
             raise UserError(_("Register is locked and cannot be opened."))
 
-        user = self.env["res.users"].browse(int(user_id)) if user_id else self.env.user
+        user = self.env["res.users"].browse(int(user_id)).exists() if user_id else self.env.user
         if not user:
             raise UserError(_("No user was supplied to claim this register."))
         if user != self.env.user and not self.env.user.has_group("point_of_sale.group_pos_manager"):
             raise AccessError(_("You can only open a register for your own user."))
+        if not register._user_can_operate(user):
+            raise AccessError(_("You are not authorized to use this register."))
 
         session = self.env["pos.session"]
         if session_id:
@@ -176,6 +315,7 @@ class ChebuPosRegister(models.Model):
 
         register.sudo().write(
             {
+                "previous_user_id": register.user_id.id or register.previous_user_id.id,
                 "user_id": False,
                 "session_id": False,
                 "status": "available",
@@ -186,6 +326,8 @@ class ChebuPosRegister(models.Model):
 
     def action_start_sale(self):
         self.ensure_one()
+        if not self._user_can_operate(self.env.user):
+            raise AccessError(_("You are not authorized to use this register."))
         if self.status == "locked":
             raise UserError(_("This register is locked and cannot start a sale."))
         if self.status == "active" and self.user_id != self.env.user:
@@ -231,6 +373,26 @@ class ChebuPosRegister(models.Model):
                     )
                 )
 
+        open_session = self.env["pos.session"].sudo().search(
+            [
+                ("config_id", "=", pos_config.id),
+                ("state", "in", ["opening_control", "opened", "closing_control"]),
+            ],
+            limit=1,
+        )
+        if (
+            open_session
+            and open_session.chebu_register_id
+            and open_session.chebu_register_id != self
+        ):
+            raise UserError(
+                _(
+                    "This POS configuration has an open session assigned to %s. "
+                    "Use that register or close the session before starting here."
+                )
+                % open_session.chebu_register_id.name
+            )
+
         return {
             "type": "ir.actions.act_url",
             "name": _("New Sale"),
@@ -261,7 +423,15 @@ class ChebuPosRegister(models.Model):
             "name": _("Register Transactions"),
             "res_model": "pos.order",
             "view_mode": "list,form",
-            "domain": [("session_id.chebu_register_id", "=", self.id)],
+            "views": [
+                (self.env.ref("chebu_pos.view_chebu_pos_sales_orders_list").id, "list"),
+                (False, "form"),
+            ],
+            "domain": [
+                "|",
+                ("session_id.chebu_register_id", "=", self.id),
+                ("chebu_cashier_register_id", "=", self.id),
+            ],
             "context": {"create": False, "edit": False, "delete": False},
         }
 

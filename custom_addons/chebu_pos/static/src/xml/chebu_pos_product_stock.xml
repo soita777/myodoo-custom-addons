@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="chebu_pos.ProductCardStock" t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('product-information-tag')]/i" position="replace">
+            <span t-if="props.product.is_storable" class="chebu-product-stock-qty" aria-label="Quantity on hand" title="Quantity on hand">
+                <t t-out="this.env.utils.formatProductQty(props.product.qty_available || 0, false)"/>
+            </span>
+            <i t-else="" class="product-information-tag-logo fa fa-info" role="img" aria-label="Product Information" title="Product Information"/>
+        </xpath>
+    </t>
+</templates>

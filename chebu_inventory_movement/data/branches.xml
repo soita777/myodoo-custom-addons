@@ -1,0 +1,6 @@
+<odoo>
+    <!-- Change the company reference here if these branches belong elsewhere. -->
+    <function model="chebu.inventory.branch" name="_ensure_default_warehouses">
+        <value eval="ref('base.main_company')"/>
+    </function>
+</odoo>

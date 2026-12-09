@@ -1,0 +1,4 @@
+<odoo>
+    <menuitem id="menu_pharmacy_root" name="Pharmacy" sequence="35" groups="stock.group_stock_user"/>
+    <menuitem id="menu_pharmacy_batches" name="Medicine Batches" parent="menu_pharmacy_root" action="action_pharmacy_lots" sequence="10" groups="stock.group_stock_user"/>
+</odoo>

@@ -1,3 +1,4 @@
+import { useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { LoginScreen as PosLoginScreen } from "@point_of_sale/app/screens/login_screen/login_screen";
 import { _t } from "@web/core/l10n/translation";
@@ -5,10 +6,36 @@ import { _t } from "@web/core/l10n/translation";
 export class ChebuLoginScreen extends PosLoginScreen {
     setup() {
         super.setup();
-        this.chebuRegisters = [];
-        this.selectedRegisterId = null;
-        this.loadingRegisters = true;
+        this.chebuState = useState({
+            registers: [],
+            selectedRegisterId: null,
+            loadingRegisters: true,
+        });
         this.loadRegisters();
+    }
+
+    get chebuRegisters() {
+        return this.chebuState.registers;
+    }
+
+    set chebuRegisters(registers) {
+        this.chebuState.registers = registers;
+    }
+
+    get selectedRegisterId() {
+        return this.chebuState.selectedRegisterId;
+    }
+
+    set selectedRegisterId(registerId) {
+        this.chebuState.selectedRegisterId = registerId;
+    }
+
+    get loadingRegisters() {
+        return this.chebuState.loadingRegisters;
+    }
+
+    set loadingRegisters(loading) {
+        this.chebuState.loadingRegisters = loading;
     }
 
     async loadRegisters() {
@@ -58,9 +85,11 @@ export class ChebuLoginScreen extends PosLoginScreen {
     }
 
     canUseRegister(register) {
+        const authorizedUserIds = register.authorized_user_ids || [];
         return (
-            register.status === "available" ||
-            (register.status === "active" && register.user_id === this.pos.user.id)
+            (!authorizedUserIds.length || authorizedUserIds.includes(this.pos.user.id)) &&
+            (register.status === "available" ||
+                (register.status === "active" && register.user_id === this.pos.user.id))
         );
     }
 

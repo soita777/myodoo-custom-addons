@@ -35,6 +35,23 @@ Main features:
 - Location, purchase, warranty, retirement, and notes fields.
 - Access restricted to system administrators.
 
+### `pharmaceutical_ops`
+
+`Pharmacy Operations` adds pharmacy-specific catalog and batch controls on top
+of Odoo Inventory, Purchase, Sales, and POS.
+
+- Medicine catalog details: active ingredient, strength, dosage form,
+  registration number, prescription flag, and storage/cold-chain notes.
+- Medicine products require lot tracking.
+- Medicine batches capture manufacture and expiry dates and start in quarantine.
+- Outgoing deliveries containing medicines are blocked if a batch is missing,
+  expired, quarantined, or rejected.
+- Batch release and rejection are limited to the Pharmacy Quality Manager role.
+
+This addon provides operational controls; it does not implement a prescription
+dispensing workflow, clinical decision support, or jurisdiction-specific
+regulatory validation.
+
 ## Repository Structure
 
 ```text

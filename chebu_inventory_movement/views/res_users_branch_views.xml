@@ -1,0 +1,22 @@
+<odoo>
+    <record id="view_users_form_branch_access" model="ir.ui.view">
+        <field name="name">res.users.form.branch.access</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Operating Branches" name="chebu_operating_branches">
+                    <group>
+                        <field name="branch_access_all"/>
+                        <field name="assigned_branch_ids" widget="many2many_tags"
+                               domain="[('company_id', 'in', company_ids)]"
+                               invisible="branch_access_all"/>
+                        <field name="default_branch_id"
+                               domain="[('id', 'in', assigned_branch_ids)]"
+                               invisible="branch_access_all"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

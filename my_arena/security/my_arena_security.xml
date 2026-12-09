@@ -6,11 +6,23 @@
         <field name="domain_force">[('user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]"/>
     </record>
+    <record id="my_arena_note_system_admin_all" model="ir.rule">
+        <field name="name">System administrators can view all notes</field>
+        <field name="model_id" ref="model_my_arena_note"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
 
     <record id="my_arena_note_tag_own_records_rule" model="ir.rule">
         <field name="name">My Arena tags: own records only</field>
         <field name="model_id" ref="model_my_arena_note_tag"/>
         <field name="domain_force">[('user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="my_arena_note_tag_system_admin_all" model="ir.rule">
+        <field name="name">System administrators can view all note tags</field>
+        <field name="model_id" ref="model_my_arena_note_tag"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
     </record>
 </odoo>
