@@ -1,0 +1,55 @@
+{
+    "name": "Inventory Movement & Delivery Management",
+    "version": "18.0.2.1.0",
+    "summary": "Trace stock movements and manage deliveries end to end",
+    "description": """
+Inventory Movement & Delivery Management provides an append-only movement
+ledger, branch dimensions, configurable approvals, and delivery planning on top
+of standard Odoo inventory transactions.
+    """,
+    "category": "Inventory/Inventory",
+    "author": "Chebu",
+    "icon": "/chebu_inventory_movement/static/description/icon.png",
+    "license": "LGPL-3",
+    "depends": [
+        "base",
+        "mail",
+        "stock",
+        "product",
+        "uom",
+        "contacts",
+        "sale_management",
+        "sale_stock",
+        "purchase",
+        "purchase_stock",
+        "point_of_sale",
+        "account",
+        "stock_account",
+        "delivery",
+        "fleet",
+        "hr",
+    ],
+    "data": [
+        "security/groups.xml",
+        "security/ir.model.access.csv",
+        "security/rules.xml",
+        "data/branches.xml",
+        "data/sequence.xml",
+        "views/branch_views.xml",
+        "views/user_branch_views.xml",
+        "views/branch_transaction_views.xml",
+        "views/ledger_views.xml",
+        "views/approval_views.xml",
+        "views/delivery_views.xml",
+ "views/transfer_launcher_views.xml",
+        "views/dashboard_views.xml",
+        "views/menus.xml",
+    ],
+        "assets": {
+            "web.assets_backend": [
+                "chebu_inventory_movement/static/src/scss/chebu_inventory_ops.scss",
+            ],
+        },
+    "installable": True,
+    "application": True,
+}

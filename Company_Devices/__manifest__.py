@@ -10,6 +10,7 @@ information in one place.
     "version": "18.0.1.0.0",
     "category": "Operations",
     "author": "Chebu",
+    "icon": "/Company_Devices/static/description/icon.png",
     "license": "LGPL-3",
     "depends": ["base", "hr", "base_import"],
     "data": [

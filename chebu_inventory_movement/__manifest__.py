@@ -9,6 +9,7 @@ of standard Odoo inventory transactions.
     """,
     "category": "Inventory/Inventory",
     "author": "Chebu",
+    "icon": "/chebu_inventory_movement/static/description/icon.png",
     "license": "LGPL-3",
     "depends": [
         "base",

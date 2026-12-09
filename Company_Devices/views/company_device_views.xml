@@ -132,7 +132,7 @@
         <field name="view_mode">list,form</field><field name="view_id" ref="view_company_device_configuration_list"/>
     </record>
 
-    <menuitem id="menu_company_resources_root" name="Company Devices" sequence="20"/>
+    <menuitem id="menu_company_resources_root" name="Company Devices" sequence="20" web_icon="Company_Devices,static/description/icon.png"/>
     <menuitem id="menu_my_company_devices" name="My Devices" parent="menu_company_resources_root" action="action_my_company_devices" sequence="10" groups="base.group_user"/>
     <menuitem id="menu_company_devices" name="Devices" parent="menu_company_resources_root" action="action_company_devices" sequence="20" groups="base.group_system"/>
     <menuitem id="menu_company_device_assignments" name="Assignments" parent="menu_company_resources_root" action="action_company_device_assignments" sequence="30" groups="base.group_system"/>

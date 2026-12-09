@@ -65,6 +65,30 @@ __pycache__/
 /custom_addons/chebu_pos/static/src/xml/*
 !/custom_addons/chebu_pos/static/src/xml/chebu_pos_product_stock.xml
 
+# Keep deployed app icon assets and wiring visible for the local Odoo addons path.
+!/custom_addons/Company_Devices/
+/custom_addons/Company_Devices/*
+!/custom_addons/Company_Devices/__manifest__.py
+!/custom_addons/Company_Devices/views/
+/custom_addons/Company_Devices/views/*
+!/custom_addons/Company_Devices/views/company_device_views.xml
+!/custom_addons/Company_Devices/static/
+/custom_addons/Company_Devices/static/*
+!/custom_addons/Company_Devices/static/description/
+/custom_addons/Company_Devices/static/description/*
+!/custom_addons/Company_Devices/static/description/icon.png
+!/custom_addons/chebu_inventory_movement/
+/custom_addons/chebu_inventory_movement/*
+!/custom_addons/chebu_inventory_movement/__manifest__.py
+!/custom_addons/chebu_inventory_movement/views/
+/custom_addons/chebu_inventory_movement/views/*
+!/custom_addons/chebu_inventory_movement/views/menus.xml
+!/custom_addons/chebu_inventory_movement/static/
+/custom_addons/chebu_inventory_movement/static/*
+!/custom_addons/chebu_inventory_movement/static/description/
+/custom_addons/chebu_inventory_movement/static/description/*
+!/custom_addons/chebu_inventory_movement/static/description/icon.png
+
 # Coverage
 coverage/
 
