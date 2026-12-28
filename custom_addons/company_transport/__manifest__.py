@@ -10,7 +10,7 @@ insurance, servicing, mileage, and operational notes in one place.
     "category": "Operations",
     "author": "Chebu",
     "license": "LGPL-3",
-    "icon": "static/description/icon.svg",
+    "icon": "/company_transport/static/description/icon.svg",
     "depends": ["base", "hr"],
     "data": [
         "security/company_transport_security.xml",

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="chebu_pos.NavbarRegisterOrders" t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <xpath expr="//DropdownItem[contains(@onSelected, 'TicketScreen')]" position="attributes">
+            <attribute name="onSelected">() => this.pos.showScreen(this.pos.chebu_register ? 'ChebuOrdersScreen' : 'TicketScreen')</attribute>
+        </xpath>
+        <xpath expr="//OrderTabs" position="before">
+            <div t-if="pos.chebu_register" class="chebu-pos-screen-tabs d-flex align-items-center gap-1 me-2">
+                <button type="button"
+                        t-att-class="pos.mainScreen.component &amp;&amp; pos.mainScreen.component.name === 'ProductScreen' ? 'btn btn-primary btn-lg' : 'btn btn-light btn-lg'"
+                        aria-label="Back to Register"
+                        title="Back to Register"
+                        t-on-click="() => pos.showScreen('ProductScreen')">
+                    <i class="fa fa-cash-register me-1"/>Register
+                </button>
+                <button type="button"
+                        t-att-class="pos.mainScreen.component &amp;&amp; pos.mainScreen.component.name === 'ChebuOrdersScreen' ? 'btn btn-primary btn-lg' : 'btn btn-light btn-lg'"
+                        t-on-click="() => pos.showScreen('ChebuOrdersScreen')">
+                    <i class="fa fa-receipt me-1"/>Orders
+                </button>
+            </div>
+        </xpath>
+    </t>
+
+    <t t-name="chebu_pos.ChebuOrdersScreen">
+        <main class="chebu-orders-screen d-flex flex-column h-100">
+            <header class="chebu-orders-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-light btn-lg" t-on-click="backToRegister">
+                        <i class="fa fa-arrow-left me-2"/>Back to Register
+                    </button>
+                    <div>
+                        <h1 class="mb-0">Orders</h1>
+                        <span class="chebu-orders-subtitle">Sales register orders shared with the cashier</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-light btn-lg" t-on-click="loadOrders" t-att-disabled="state.loading">
+                    <i t-att-class="state.loading ? 'fa fa-refresh fa-spin me-2' : 'fa fa-refresh me-2'"/>Refresh
+                </button>
+            </header>
+
+            <section class="chebu-orders-controls d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="chebu-orders-filters d-flex flex-wrap gap-2" role="tablist" aria-label="Filter orders by payment status">
+                    <button type="button"
+                            t-att-class="state.filter === 'all' ? 'btn btn-primary' : 'btn btn-outline-secondary'"
+                            t-on-click="() => this.setFilter('all')">
+                        All <span class="badge text-bg-light ms-1" t-esc="state.orders.length"/>
+                    </button>
+                    <button type="button"
+                            t-att-class="state.filter === 'awaiting' ? 'btn btn-primary' : 'btn btn-outline-secondary'"
+                            t-on-click="() => this.setFilter('awaiting')">
+                        Unpaid <span class="badge text-bg-light ms-1" t-esc="unpaidCount"/>
+                    </button>
+                    <button type="button"
+                            t-att-class="state.filter === 'paid' ? 'btn btn-primary' : 'btn btn-outline-secondary'"
+                            t-on-click="() => this.setFilter('paid')">
+                        Paid <span class="badge text-bg-light ms-1" t-esc="paidCount"/>
+                    </button>
+                </div>
+                <div class="chebu-orders-summary">
+                    <strong t-esc="visibleOrders.length"/> orders
+                    <span class="mx-2">·</span>
+                    <strong t-esc="formatAmount(visibleTotal, state.orders.length ? state.orders[0].currency_symbol : '')"/>
+                </div>
+            </section>
+
+            <div t-if="state.error" class="alert alert-danger m-3" role="alert" t-esc="state.error"/>
+            <div t-elif="state.loading" class="chebu-orders-empty">
+                <i class="fa fa-spinner fa-spin fa-2x mb-3"/>
+                <span>Loading orders…</span>
+            </div>
+            <div t-elif="!visibleOrders.length" class="chebu-orders-empty">
+                <i class="fa fa-inbox fa-2x mb-3"/>
+                <strong>No orders in this filter</strong>
+                <span>Sent Sales register orders will appear here for both stations.</span>
+            </div>
+            <div t-else="" class="chebu-orders-table-wrap">
+                <table class="table chebu-orders-table">
+                    <thead>
+                        <tr>
+                            <th>Receipt / QR</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Sales Register</th>
+                            <th>Cashier Register</th>
+                            <th>Items</th>
+                            <th>Payment</th>
+                            <th class="text-end">Total</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="visibleOrders" t-as="order" t-key="order.id">
+                            <tr>
+                            <td>
+                                <strong t-esc="order.reference"/>
+                                <small class="d-block text-muted" t-esc="order.verification_code"/>
+                            </td>
+                            <td t-esc="formatDate(order.date_order)"/>
+                            <td t-esc="order.customer"/>
+                            <td t-esc="order.sales_register"/>
+                            <td t-esc="order.cashier_register or '—'"/>
+                            <td>
+                                <details>
+                                    <summary><t t-esc="order.line_count"/> items</summary>
+                                    <ul class="chebu-order-lines">
+                                        <li t-foreach="order.lines" t-as="line" t-key="line_index">
+                                            <span t-esc="line.name"/>
+                                            <span class="text-muted"> × <t t-esc="line.qty"/></span>
+                                        </li>
+                                    </ul>
+                                </details>
+                            </td>
+                            <td>
+                                <span t-att-class="order.payment_state === 'paid' ? 'badge text-bg-success' : 'badge text-bg-warning'"
+                                      t-esc="order.payment_state_label"/>
+                            </td>
+                            <td class="text-end fw-bold" t-esc="formatAmount(order.amount_total, order.currency_symbol)"/>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            t-on-click="() => this.openOrder(order)">
+                                        <t t-if="state.selectedOrderId === order.id">Close</t>
+                                        <t t-else="">Open Order</t>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr t-if="state.selectedOrderId === order.id" class="chebu-order-detail-row">
+                                <td colspan="9">
+                                    <section class="chebu-order-detail">
+                                        <header class="d-flex flex-wrap justify-content-between gap-2">
+                                            <div>
+                                                <h2 class="h5 mb-1">Order <t t-esc="order.reference"/></h2>
+                                                <span class="text-muted"><t t-esc="order.customer"/> - <t t-esc="order.sales_register"/></span>
+                                            </div>
+                                            <strong class="fs-5" t-esc="formatAmount(order.amount_total, order.currency_symbol)"/>
+                                        </header>
+                                        <ul class="chebu-order-detail-lines">
+                                            <li t-foreach="order.lines" t-as="line" t-key="line_index">
+                                                <span><t t-esc="line.name"/> x <t t-esc="line.qty"/></span>
+                                                <strong t-esc="formatAmount(line.total, order.currency_symbol)"/>
+                                            </li>
+                                        </ul>
+                                        <div t-if="state.actionError" class="alert alert-danger mb-3" role="alert" t-esc="state.actionError"/>
+                                        <div t-if="state.actionMessage" class="alert alert-success mb-3" role="status" t-esc="state.actionMessage"/>
+                                        <div t-if="order.payment_state === 'awaiting' &amp;&amp; isCashierRegister" class="chebu-order-payment d-flex flex-wrap align-items-end gap-3">
+                                            <label class="flex-grow-1">
+                                                <span class="form-label d-block">Payment Method</span>
+                                                <select class="form-select" t-model="state.paymentMethodId"
+                                                        t-att-disabled="state.processingOrderId === order.id || !order.payment_methods.length">
+                                                    <option value="">Select payment method</option>
+                                                    <option t-foreach="order.payment_methods" t-as="method" t-key="method.id"
+                                                            t-att-value="method.id" t-esc="method.name"/>
+                                                </select>
+                                            </label>
+                                            <button type="button" class="btn btn-primary"
+                                                    t-on-click="() => this.processPayment(order)"
+                                                    t-att-disabled="state.processingOrderId === order.id || !state.paymentMethodId || !order.payment_methods.length">
+                                                <i t-if="state.processingOrderId === order.id" class="fa fa-spinner fa-spin me-2"/>
+                                                Confirm Payment
+                                            </button>
+                                        </div>
+                                        <div t-if="order.payment_state === 'awaiting' &amp;&amp; isCashierRegister &amp;&amp; !order.payment_methods.length" class="alert alert-warning mb-0">
+                                            No payment methods are configured on the Sales register for this order.
+                                        </div>
+                                        <div t-if="order.payment_state === 'awaiting' &amp;&amp; !isCashierRegister" class="text-warning fw-semibold">
+                                            Awaiting payment at the cashier register.
+                                        </div>
+                                        <div t-if="order.payment_state === 'paid'" class="text-success fw-semibold">
+                                            Paid<t t-if="order.cashier"> by <t t-esc="order.cashier"/></t>
+                                            <t t-if="order.validated_at"> - <t t-esc="formatDate(order.validated_at)"/></t>
+                                        </div>
+                                    </section>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </t>
+</templates>

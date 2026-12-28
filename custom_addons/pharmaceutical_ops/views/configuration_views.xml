@@ -1,0 +1,26 @@
+<odoo>
+    <record id="action_pharmacy_configuration" model="ir.actions.act_window">
+        <field name="name">Pharmacy Configurations</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'pharmaceutical_ops'}</field>
+    </record>
+
+    <record id="res_config_settings_view_form_pharmacy" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.pharmacy</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app name="pharmaceutical_ops" string="Pharmacy">
+                    <block title="Medicine Batch Expiry">
+                        <setting string="Near-expiry warning window" help="Batches expiring within this many days appear in the Expiring Soon filter.">
+                            <field name="pharmacy_expiry_warning_days"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

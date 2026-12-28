@@ -49,7 +49,7 @@
                 <field name="lines" string="Product" filter_domain="[('lines.product_id', 'ilike', self)]"/>
                 <separator/>
                 <filter name="chebu_not_sent" string="Not Sent" domain="[('chebu_payment_state', '=', 'draft')]"/>
-                <filter name="chebu_awaiting" string="Awaiting Cashier" domain="[('chebu_payment_state', '=', 'awaiting')]"/>
+                <filter name="chebu_awaiting" string="Unpaid / Awaiting Cashier" domain="[('chebu_payment_state', '=', 'awaiting')]"/>
                 <filter name="chebu_paid" string="Paid" domain="[('chebu_payment_state', '=', 'paid')]"/>
                 <separator/>
                 <filter name="chebu_sales_registers" string="Sales Registers" domain="[('chebu_register_type', '=', 'sales')]"/>
@@ -71,7 +71,7 @@
         <field name="name">Sales &amp; Orders</field>
         <field name="res_model">pos.order</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('chebu_register_id', '!=', False)]</field>
+        <field name="domain">[('chebu_register_type', '=', 'sales')]</field>
         <field name="context">{}</field>
         <field name="search_view_id" ref="view_chebu_pos_sales_orders_search"/>
         <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_chebu_pos_sales_orders_list')})]"/>

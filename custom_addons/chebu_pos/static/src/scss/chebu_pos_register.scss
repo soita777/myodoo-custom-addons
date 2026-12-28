@@ -5,6 +5,7 @@ $chebu-muted: #66736f;
 $chebu-teal: #087f68;
 $chebu-teal-dark: #075c4d;
 $chebu-coral: #df654b;
+$chebu-thermal-print-width: 48mm;
 
 .chebu-send-to-cashier {
     border-color: #6f42c1 !important;
@@ -17,6 +18,125 @@ $chebu-coral: #df654b;
     border-color: #59339d !important;
     background-color: #59339d !important;
     color: #fff !important;
+}
+
+.chebu-pos-screen-tabs {
+    flex: 0 0 auto;
+
+    .btn {
+        min-height: 44px;
+        white-space: nowrap;
+    }
+}
+
+.chebu-orders-screen {
+    min-height: 0;
+    background: #f5f7f6;
+    color: #20322d;
+}
+
+.chebu-orders-header {
+    padding: 18px 22px;
+    background: #fff;
+    border-bottom: 1px solid #dce3df;
+
+    h1 {
+        font-size: 1.35rem;
+        font-weight: 750;
+    }
+}
+
+.chebu-orders-subtitle {
+    color: #6a7973;
+    font-size: 0.88rem;
+}
+
+.chebu-orders-controls {
+    padding: 14px 22px;
+    background: #fff;
+    border-bottom: 1px solid #dce3df;
+}
+
+.chebu-orders-summary {
+    color: #596a63;
+    white-space: nowrap;
+}
+
+.chebu-orders-table-wrap {
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 18px 24px;
+}
+
+.chebu-orders-table {
+    min-width: 920px;
+    margin: 0;
+    background: #fff;
+    vertical-align: middle;
+
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 12px 10px;
+        background: #eaf1ed;
+        color: #42544c;
+        white-space: nowrap;
+    }
+
+    tbody td {
+        padding: 12px 10px;
+    }
+}
+
+.chebu-order-lines {
+    min-width: 220px;
+    margin: 8px 0 0;
+    padding-left: 18px;
+}
+
+.chebu-order-detail-row > td {
+    padding: 0 !important;
+    background: #f5f8f6;
+}
+
+.chebu-order-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border-top: 1px solid #dce3df;
+}
+
+.chebu-order-detail-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+    }
+}
+
+.chebu-order-payment label {
+    min-width: 220px;
+    max-width: 420px;
+}
+
+.chebu-orders-empty {
+    display: flex;
+    min-height: 260px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: #6a7973;
+    text-align: center;
 }
 
 .product-information-tag .chebu-product-stock-qty {
@@ -426,23 +546,61 @@ $chebu-coral: #df654b;
 }
 
 @page {
+    size: auto;
     margin: 0;
-    padding: 0;
 }
 
 @media print {
+    body > *:not(.o-main-components-container),
+    .o-main-components-container > *:not(.render-container-parent),
+    .render-container-parent > *:not(.render-container) {
+        display: none !important;
+    }
+
+    .o-main-components-container,
+    .render-container-parent {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: $chebu-thermal-print-width !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+
     .render-container {
+        position: static !important;
         top: 0 !important;
         left: 0 !important;
         right: 0 !important;
-        width: auto !important;
+        width: $chebu-thermal-print-width !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
     }
 
     .render-container .pos-receipt {
         box-sizing: border-box !important;
         width: 100% !important;
-        max-width: 100% !important;
+        max-width: $chebu-thermal-print-width !important;
+        min-width: 0 !important;
         margin: 0 !important;
-        padding: 4mm !important;
+        padding: 1mm !important;
+        font-size: 13px !important;
+        line-height: 1.2 !important;
+    }
+
+    .render-container .pos-receipt,
+    .render-container .pos-receipt * {
+        box-sizing: border-box !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow-wrap: anywhere;
+    }
+
+    .render-container .pos-receipt.chebu-thermal-receipt .chebu-receipt-qr img {
+        width: 38mm !important;
+        height: auto !important;
+        max-width: 80% !important;
     }
 }

@@ -25,7 +25,9 @@
         "point_of_sale._assets_pos": [
             "chebu_pos/static/src/js/chebu_pos_register.js",
             "chebu_pos/static/src/js/chebu_pos_payment.js",
+            "chebu_pos/static/src/js/chebu_pos_orders.js",
             "chebu_pos/static/src/xml/chebu_pos_register.xml",
+            "chebu_pos/static/src/xml/chebu_pos_orders.xml",
             "chebu_pos/static/src/xml/chebu_pos_product_stock.xml",
             "chebu_pos/static/src/scss/chebu_pos_register.scss",
         ],

@@ -169,7 +169,7 @@
         <field name="view_id" ref="view_company_transport_resource_configuration_list"/>
     </record>
 
-    <menuitem id="menu_company_transport_root" name="Fleet" sequence="25"/>
+    <menuitem id="menu_company_transport_root" name="Fleet" sequence="25" web_icon="company_transport,static/description/icon.svg"/>
     <menuitem id="menu_company_transport_resources" name="Vehicles and Resources" parent="menu_company_transport_root" action="action_company_transport_resources" sequence="10" groups="base.group_user"/>
     <menuitem id="menu_company_transport_configuration" name="Configuration" parent="menu_company_transport_root" action="action_company_transport_configuration" sequence="20" groups="base.group_system"/>
 </odoo>

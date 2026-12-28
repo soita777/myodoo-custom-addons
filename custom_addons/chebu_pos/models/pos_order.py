@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
+from odoo.osv import expression
 
 
 class PosOrder(models.Model):
@@ -103,7 +104,7 @@ class PosOrder(models.Model):
 
     @api.model
     def chebu_confirm_cashier_handoff(self, order_id, order_uuid):
-        """Make a printed Sales order available to the linked cashier."""
+        """Make a saved Sales order available to the linked cashier."""
         if not self.env.user.has_group("point_of_sale.group_pos_user"):
             raise AccessError(_("Only POS users can send orders to the cashier."))
         try:
@@ -111,7 +112,7 @@ class PosOrder(models.Model):
         except (TypeError, ValueError):
             order = self.browse()
         if not order or order.uuid != order_uuid:
-            raise UserError(_("The printed receipt does not match this POS order."))
+            raise UserError(_("The order reference does not match this POS order."))
 
         register = order.session_id.chebu_register_id
         if not register or register.register_type != "sales":
@@ -123,24 +124,224 @@ class PosOrder(models.Model):
         if order.chebu_payment_state != "draft":
             raise UserError(_("This order is no longer available for cashier handoff."))
         if not order.chebu_verification_code:
-            raise UserError(_("Print a valid cashier QR receipt before sending this order."))
+            raise UserError(
+                _(
+                    "This order is missing its cashier QR code. "
+                    "Send it again from the Sales register."
+                )
+            )
         if not order.lines:
             raise UserError(_("Add at least one product before sending this order to the cashier."))
 
+        linked_cashier = register.linked_cashier_register_id
+        receiving_cashier = (
+            linked_cashier
+            if linked_cashier
+            and linked_cashier.status == "active"
+            and linked_cashier.user_id
+            and linked_cashier.user_id.has_group("chebu_pos.group_chebu_pos_cashier")
+            else self.env["chebu.pos.register"]
+        )
         order.write({
             "chebu_payment_state": "awaiting",
             "chebu_sent_at": fields.Datetime.now(),
-            "chebu_cashier_register_id": register.linked_cashier_register_id.id or False,
+            "chebu_cashier_register_id": receiving_cashier.id or False,
         })
         self._chebu_notify_cashiers(order, register)
         return {"success": True, "already_sent": False}
 
+    @api.model
+    def chebu_get_register_orders(self, register_id, limit=300):
+        """Return Sales-register orders for the signed-in Sales or Cashier station."""
+        if not self.env.user.has_group("point_of_sale.group_pos_user"):
+            raise AccessError(_("Only POS users can view register orders."))
+        try:
+            register = self.env["chebu.pos.register"].sudo().browse(int(register_id)).exists()
+        except (TypeError, ValueError):
+            register = self.env["chebu.pos.register"]
+        if not register or register.status != "active" or register.user_id != self.env.user:
+            raise AccessError(_("You must be signed in to this register to view its orders."))
+        if not register._user_can_operate(self.env.user):
+            raise AccessError(_("You are not authorized to view this register's orders."))
+
+        order_domain = [
+            ("chebu_payment_state", "in", ["awaiting", "paid"]),
+            ("chebu_register_type", "=", "sales"),
+        ]
+        if register.register_type == "sales":
+            order_domain.append(("chebu_register_id", "=", register.id))
+        else:
+            # Orders without an eligible linked cashier are shared by active
+            # cashiers in the same company and branch.
+            unassigned_domain = [
+                ("chebu_cashier_register_id", "=", False),
+                ("company_id", "=", register.company_id.id),
+            ]
+            if register.branch_id:
+                unassigned_domain.append(("branch_id", "=", register.branch_id.id))
+            order_domain = expression.AND(
+                [
+                    order_domain,
+                    expression.OR(
+                        [
+                            [("chebu_cashier_register_id", "=", register.id)],
+                            unassigned_domain,
+                        ]
+                    ),
+                ]
+            )
+
+        try:
+            limit = max(1, min(int(limit), 500))
+        except (TypeError, ValueError):
+            limit = 300
+        orders = self.sudo().search(
+            order_domain,
+            order="date_order desc, id desc",
+            limit=limit,
+        )
+        return [
+            {
+                "id": order.id,
+                "reference": order.pos_reference or order.name,
+                "verification_code": order.chebu_verification_code or "",
+                "date_order": fields.Datetime.to_string(order.date_order) if order.date_order else "",
+                "customer": order.partner_id.display_name if order.partner_id else _("Walk-in Customer"),
+                "sales_register": order.chebu_register_id.display_name or "",
+                "cashier_register": order.chebu_cashier_register_id.display_name or "",
+                "salesperson": order.chebu_salesperson_id.display_name or "",
+                "cashier": order.chebu_cashier_id.display_name or "",
+                "payment_state": order.chebu_payment_state,
+                "payment_state_label": dict(self._fields["chebu_payment_state"].selection).get(
+                    order.chebu_payment_state, order.chebu_payment_state
+                ),
+                "amount_total": order.amount_total,
+                "currency_symbol": order.currency_id.symbol or "",
+                "line_count": len(order.lines),
+                "amount_due": max(order.amount_total - order.amount_paid, 0.0),
+                "validated_at": fields.Datetime.to_string(order.chebu_validated_at)
+                if order.chebu_validated_at
+                else "",
+                "payment_methods": [
+                    {"id": method.id, "name": method.name}
+                    for method in order.session_id.config_id.payment_method_ids
+                    if method.type != "pay_later"
+                ]
+                if register.register_type == "cashier"
+                and order.chebu_payment_state == "awaiting"
+                else [],
+                "lines": [
+                    {
+                        "name": line.product_id.display_name,
+                        "qty": line.qty,
+                        "total": line.price_subtotal_incl,
+                    }
+                    for line in order.lines
+                ],
+            }
+            for order in orders
+        ]
+
+    @api.model
+    def chebu_process_cashier_order(self, register_id, order_id, payment_method_id):
+        """Record a cashier-confirmed payment against a handed-off Sales order."""
+        if not self.env.user.has_group("chebu_pos.group_chebu_pos_cashier"):
+            raise AccessError(_("Only Chebu POS cashiers can validate payment."))
+        try:
+            register = self.env["chebu.pos.register"].sudo().browse(int(register_id)).exists()
+            order = self.sudo().browse(int(order_id)).exists()
+            payment_method = self.env["pos.payment.method"].browse(
+                int(payment_method_id)
+            ).exists()
+        except (TypeError, ValueError):
+            raise UserError(_("Select a valid order and payment method."))
+        if (
+            not register
+            or register.register_type != "cashier"
+            or register.status != "active"
+            or register.user_id != self.env.user
+        ):
+            raise AccessError(_("You must be signed in to an active Cashier register."))
+        if not register._user_can_operate(self.env.user):
+            raise AccessError(_("You are not authorized to use this Cashier register."))
+        if not order:
+            raise UserError(_("The selected order could not be found."))
+
+        sales_register = order.chebu_register_id
+        is_assigned_order = order.chebu_cashier_register_id == register
+        is_branch_queue_order = (
+            not order.chebu_cashier_register_id
+            and sales_register
+            and (
+                not sales_register.linked_cashier_register_id
+                or sales_register.linked_cashier_register_id.status != "active"
+                or not sales_register.linked_cashier_register_id.user_id
+                or not sales_register.linked_cashier_register_id.user_id.has_group(
+                    "chebu_pos.group_chebu_pos_cashier"
+                )
+            )
+            and order.company_id == register.company_id
+            and (not register.branch_id or order.branch_id == register.branch_id)
+        )
+        if not (is_assigned_order or is_branch_queue_order):
+            raise AccessError(_("This order is not assigned to your Cashier register."))
+        if order.chebu_payment_state != "awaiting":
+            raise UserError(_("This order is no longer awaiting payment."))
+        if payment_method not in order.session_id.config_id.payment_method_ids:
+            raise UserError(_("Choose a payment method configured for this order."))
+
+        order._chebu_complete_cashier_payment(payment_method)
+        return {"success": True, "payment_state": order.chebu_payment_state}
+
+    def _chebu_complete_cashier_payment(self, payment_method):
+        self.ensure_one()
+        if not self.env.user.has_group("chebu_pos.group_chebu_pos_cashier"):
+            raise AccessError(_("Only Chebu POS cashiers can validate payment."))
+        self.env.cr.execute("SELECT id FROM pos_order WHERE id = %s FOR UPDATE", [self.id])
+        self.invalidate_recordset(
+            ["state", "payment_ids", "amount_paid", "chebu_payment_state"]
+        )
+        if self.chebu_payment_state != "awaiting" or self.state != "draft":
+            raise UserError(_("This order is no longer awaiting payment."))
+        if payment_method not in self.session_id.config_id.payment_method_ids:
+            raise UserError(_("Choose a payment method configured for this order."))
+        if payment_method.type == "pay_later":
+            raise UserError(_("Choose a payment method that confirms payment now."))
+
+        amount_due = self.amount_total - self.amount_paid
+        if amount_due <= 0:
+            raise UserError(_("This order has no remaining balance to pay."))
+        self.add_payment(
+            {
+                "pos_order_id": self.id,
+                "amount": amount_due,
+                "payment_date": fields.Datetime.now(),
+                "payment_method_id": payment_method.id,
+            }
+        )
+        self.action_pos_order_paid()
+        self._create_order_picking()
+        self._compute_total_cost_in_real_time()
+        if self.to_invoice and self.state == "paid":
+            self._generate_pos_order_invoice()
+        self.write(
+            {
+                "chebu_payment_state": "paid",
+                "chebu_cashier_id": self.env.user.id,
+                "chebu_validated_at": fields.Datetime.now(),
+            }
+        )
+
     def _chebu_notify_cashiers(self, order, sales_register):
         """Notify the linked active cashier station, or branch cashiers as fallback."""
         linked_cashier = sales_register.linked_cashier_register_id
-        if linked_cashier:
-            if linked_cashier.status != "active" or not linked_cashier.user_id:
-                return
+        use_linked_cashier = bool(
+            linked_cashier
+            and linked_cashier.status == "active"
+            and linked_cashier.user_id
+            and linked_cashier.user_id.has_group("chebu_pos.group_chebu_pos_cashier")
+        )
+        if use_linked_cashier:
             cashier_users = linked_cashier.user_id
         else:
             cashier_registers = self.env["chebu.pos.register"].sudo().search(
@@ -169,8 +370,8 @@ class PosOrder(models.Model):
             "reference": order.pos_reference,
             "verification_code": order.chebu_verification_code,
             "sales_register": sales_register.display_name,
-            "cashier_register_id": linked_cashier.id if linked_cashier else False,
-            "cashier_register_code": linked_cashier.code if linked_cashier else "",
+            "cashier_register_id": linked_cashier.id if use_linked_cashier else False,
+            "cashier_register_code": linked_cashier.code if use_linked_cashier else "",
             "branch": order.branch_id.display_name if order.branch_id else False,
         }
         for cashier in cashier_users:
@@ -190,8 +391,8 @@ class PosOrder(models.Model):
     def action_chebu_send_to_cashier(self):
         raise UserError(
             _(
-                "Send Sales orders from the POS register so the QR receipt is printed "
-                "before the cashier is notified."
+                "Send Sales orders from the POS register to notify the cashier and "
+                "open the receipt print dialog."
             )
         )
 

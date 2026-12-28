@@ -63,6 +63,7 @@ __pycache__/
 !/custom_addons/chebu_pos/static/src/js/chebu_pos_payment.js
 !/custom_addons/chebu_pos/static/src/xml/
 /custom_addons/chebu_pos/static/src/xml/*
+!/custom_addons/chebu_pos/static/src/xml/chebu_pos_orders.xml
 !/custom_addons/chebu_pos/static/src/xml/chebu_pos_product_stock.xml
 
 # Keep deployed app icon assets and wiring visible for the local Odoo addons path.
@@ -88,6 +89,9 @@ __pycache__/
 !/custom_addons/chebu_inventory_movement/static/description/
 /custom_addons/chebu_inventory_movement/static/description/*
 !/custom_addons/chebu_inventory_movement/static/description/icon.png
+
+# Keep the installable pharmacy module in the configured local addons path.
+!/custom_addons/pharmaceutical_ops/
 
 # Coverage
 coverage/

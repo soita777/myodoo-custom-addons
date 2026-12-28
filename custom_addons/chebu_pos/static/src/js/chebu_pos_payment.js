@@ -34,23 +34,32 @@ patch(PosStore.prototype, {
     async setup(...args) {
         const result = await super.setup(...args);
         this.chebuNewOrderHandler = (payload) => {
-            if (this.chebu_register?.register_type !== "cashier") {
+            const cashierRegister = this.chebu_register;
+            if (cashierRegister && cashierRegister.register_type !== "cashier") {
                 return;
             }
             if (
+                cashierRegister &&
                 payload.cashier_register_id &&
-                this.chebu_register.id !== payload.cashier_register_id
+                cashierRegister.id !== payload.cashier_register_id
             ) {
                 return;
             }
-            this.notification.add(
-                payload.message || _t("A new sales order is waiting for payment."),
-                {
-                    title: _t("New Order"),
-                    type: "info",
-                    sticky: true,
-                }
-            );
+            const message =
+                payload.message ||
+                _t("A new sales order is waiting for payment. Open Orders to review it.");
+            this.notification.add(message, {
+                title: _t("New Order Ready for Payment"),
+                type: "info",
+                sticky: true,
+                buttons: [
+                    {
+                        name: _t("Open Orders"),
+                        primary: true,
+                        onClick: () => this.showScreen("ChebuOrdersScreen"),
+                    },
+                ],
+            });
         };
         this.bus.subscribe("chebu_pos.new_order", this.chebuNewOrderHandler);
         await this.bus.start();
@@ -74,11 +83,8 @@ patch(ActionpadWidget.prototype, {
             },
             { webPrintFallback: true }
         );
-        if (!printed) {
-            throw new Error(_t("Check the printer and try again."));
-        }
         order.nb_print = (order.nb_print || 0) + 1;
-        if (typeof order.id === "number") {
+        if (typeof order.id === "number" && printed) {
             await this.pos.data.write("pos.order", [order.id], { nb_print: order.nb_print });
         }
     },
@@ -112,17 +118,31 @@ patch(ActionpadWidget.prototype, {
                 [order.serialize({ orm: true })]
             );
             order.chebuVerificationCode = response.verification_code;
-            await this.chebuPrintReceipt(order);
             await this.pos.data.call(
                 "pos.order",
                 "chebu_confirm_cashier_handoff",
                 [response.id, order.uuid]
             );
+            try {
+                await this.chebuPrintReceipt(order);
+            } catch {
+                this.pos.notification.add(
+                    _t(
+                        "Order %s reached the cashier, but its receipt could not be printed. Retry to print it.",
+                        response.verification_code
+                    ),
+                    { type: "warning", sticky: true }
+                );
+                return;
+            }
             this.pos.removePendingOrder(order);
             this.pos.data.localDeleteCascade(order);
             this.pos.selectEmptyOrder();
             this.pos.notification.add(
-                _t("Receipt %s printed and order sent to the cashier.", response.verification_code),
+                _t(
+                    "Print dialog opened for receipt %s; order sent to the cashier.",
+                    response.verification_code
+                ),
                 { type: "success" }
             );
         } catch (error) {
